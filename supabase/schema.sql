@@ -280,4 +280,17 @@ INSERT INTO public.holidays (name, date, year) VALUES
   ('Dussehra',               '2025-10-02', 2025),
   ('Diwali',                 '2025-10-20', 2025),
   ('Christmas',              '2025-12-25', 2025)
-ON CONFLICT DO NOTHING;
+-- =============================================
+-- HELPER FUNCTIONS & RPC
+-- =============================================
+CREATE OR REPLACE FUNCTION public.check_employee_id_exists(emp_id TEXT)
+RETURNS BOOLEAN AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles WHERE lower(employee_id) = lower(trim(emp_id))
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+GRANT EXECUTE ON FUNCTION public.check_employee_id_exists(TEXT) TO anon, authenticated;
+

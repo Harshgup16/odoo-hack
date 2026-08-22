@@ -27,13 +27,25 @@ export default function SignupPage() {
     }
     setLoading(true);
     const supabase = createClient();
+
+    // Check if Employee ID is already registered
+    const { data: isTaken } = await supabase.rpc('check_employee_id_exists', {
+      emp_id: form.employeeId.trim(),
+    });
+
+    if (isTaken) {
+      setError(`Employee ID "${form.employeeId}" is already registered. Please enter a unique Employee ID.`);
+      setLoading(false);
+      return;
+    }
+
     const { error } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
       options: {
         data: {
           full_name: form.fullName,
-          employee_id: form.employeeId,
+          employee_id: form.employeeId.trim(),
           role: form.role,
         },
         emailRedirectTo: `${window.location.origin}/dashboard`,

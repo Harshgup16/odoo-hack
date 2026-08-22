@@ -17,7 +17,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!profile) redirect('/auth/login');
 
   return (
-    <div className="h-full flex flex-col bg-[#09090b]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
       <Navbar profile={profile as Profile} />
       <main className="flex-1 overflow-auto scrollbar-thin">
         {children}

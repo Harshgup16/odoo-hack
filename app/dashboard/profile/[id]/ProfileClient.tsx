@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Profile, Salary } from '@/lib/types';
-import { Save, Loader2, Edit2, X } from 'lucide-react';
+import { Save, Loader2, Edit2, X, User, MapPin, Mail, Phone, Calendar, Briefcase, DollarSign } from 'lucide-react';
 
 interface Props {
   profile: Profile;
@@ -10,17 +10,28 @@ interface Props {
   currentUser: Profile;
 }
 
-function Field({ label, value, editable, onChange }: {
-  label: string; value: string; editable?: boolean; onChange?: (v: string) => void;
+function Field({
+  label,
+  value,
+  editable,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  editable?: boolean;
+  onChange?: (v: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">{label}</label>
+      <label className="text-[11px] font-semibold uppercase tracking-wider text-[#68717C]">{label}</label>
       {editable && onChange ? (
-        <input value={value} onChange={e => onChange(e.target.value)}
-          className="text-[13px] font-medium text-white bg-[#09090b] border border-neutral-800 focus:border-indigo-500/60 rounded-sm px-3 py-2" />
+        <input
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          className="input-atelier text-[13px]"
+        />
       ) : (
-        <p className="text-[13px] font-medium text-white">{value || '—'}</p>
+        <p className="text-[14px] font-medium text-[#1B1B24]">{value || '—'}</p>
       )}
     </div>
   );
@@ -42,14 +53,22 @@ export function ProfileClient({ profile: initial, salary, currentUser }: Props) 
     setProfile(p => ({ ...p, [key]: value }));
   }
   function setSal(key: keyof Salary, value: number) {
-    setSalaryData(s => s ? { ...s, [key]: value } : s);
+    setSalaryData(s => (s ? { ...s, [key]: value } : s));
   }
 
   async function save() {
     setSaving(true);
     const supabase = createClient();
     const updates: Partial<Profile> = isAdmin
-      ? { full_name: profile.full_name, phone: profile.phone, address: profile.address, department: profile.department, designation: profile.designation, location: profile.location, about: profile.about }
+      ? {
+          full_name: profile.full_name,
+          phone: profile.phone,
+          address: profile.address,
+          department: profile.department,
+          designation: profile.designation,
+          location: profile.location,
+          about: profile.about,
+        }
       : { phone: profile.phone, address: profile.address, about: profile.about };
 
     await supabase.from('profiles').update(updates).eq('id', profile.id);
@@ -59,130 +78,197 @@ export function ProfileClient({ profile: initial, salary, currentUser }: Props) 
     }
     setSaving(false);
     setEditing(false);
-    setSavingMsg('Saved!');
-    setTimeout(() => setSavingMsg(''), 2000);
+    setSavingMsg('Profile updated!');
+    setTimeout(() => setSavingMsg(''), 3000);
   }
 
   const tabs = [
-    { id: 'info', label: 'Resume' },
-    { id: 'private', label: 'Private Info' },
-    ...(isAdmin || isOwnProfile ? [{ id: 'salary', label: 'Salary' }] : []),
+    { id: 'info', label: 'Resume & About' },
+    { id: 'private', label: 'Private Record' },
+    ...(isAdmin || isOwnProfile ? [{ id: 'salary', label: 'Salary Structure' }] : []),
   ] as const;
 
   // Salary computed values
   const monthly = salaryData?.monthly_wage ?? 0;
-  const basic = monthly * (salaryData?.basic_salary_pct ?? 50) / 100;
-  const hra = basic * (salaryData?.hra_pct ?? 50) / 100;
-  const stdAllowance = monthly * (salaryData?.standard_allowance_pct ?? 16.67) / 100;
-  const perfBonus = monthly * (salaryData?.performance_bonus_pct ?? 0) / 100;
-  const lta = monthly * (salaryData?.lta_pct ?? 0) / 100;
+  const basic = (monthly * (salaryData?.basic_salary_pct ?? 50)) / 100;
+  const hra = (basic * (salaryData?.hra_pct ?? 50)) / 100;
+  const stdAllowance = (monthly * (salaryData?.standard_allowance_pct ?? 16.67)) / 100;
+  const perfBonus = (monthly * (salaryData?.performance_bonus_pct ?? 0)) / 100;
+  const lta = (monthly * (salaryData?.lta_pct ?? 0)) / 100;
   const gross = basic + hra + stdAllowance + perfBonus + lta;
   const deductions = (salaryData?.employee_pf ?? 0) + (salaryData?.professional_tax ?? 200);
   const netPay = gross - deductions;
 
+  const initials = profile.full_name
+    ? profile.full_name
+        .split(' ')
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2)
+    : 'DF';
+
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      {/* Profile Header */}
-      <div className="bg-[#121215] border border-white/10 rounded-lg p-6 mb-4">
-        <div className="flex items-start justify-between mb-5">
-          <div className="flex items-center gap-4">
+    <div className="p-6 sm:p-8 max-w-5xl mx-auto">
+      {/* Profile Banner */}
+      <div className="atelier-card p-6 sm:p-8 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 mb-6">
+          <div className="flex items-center gap-5">
             {/* Avatar */}
-            <div className="w-16 h-16 rounded-full bg-indigo-600/25 border-2 border-indigo-500/40 flex items-center justify-center shrink-0">
+            <div className="w-20 h-20 rounded-full bg-[#E0F2FE] border-2 border-[#B8D5E5] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
               {profile.avatar_url ? (
-                <img src={profile.avatar_url} alt={profile.full_name} className="w-full h-full rounded-full object-cover" />
+                <img src={profile.avatar_url} alt={profile.full_name} className="w-full h-full object-cover" />
               ) : (
-                <span className="text-xl font-extrabold text-indigo-300">
-                  {profile.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2)}
-                </span>
+                <span className="font-editorial text-2xl font-bold text-[#1B1B24]">{initials}</span>
               )}
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-white">{profile.full_name}</h1>
-              <p className="text-[12px] text-neutral-500 font-bold">{profile.designation || 'Employee'} {profile.department ? `· ${profile.department}` : ''}</p>
-              <div className="flex items-center gap-2 mt-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-indigo-600/15 border border-indigo-500/30 text-indigo-400">
-                  {profile.employee_id}
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                <h1 className="editorial-title text-2xl sm:text-3xl text-[#1B1B24]">{profile.full_name}</h1>
+                <span className="font-editorial text-lg text-[#9B72CB] italic">// {profile.employee_id}</span>
+              </div>
+              <p className="text-[13px] text-[#68717C] font-medium">
+                {profile.designation || 'Team Member'} {profile.department ? `· ${profile.department}` : ''}
+              </p>
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded border ${
+                    profile.status === 'active'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      : 'bg-rose-50 border-rose-200 text-rose-700'
+                  }`}
+                >
+                  {profile.status}
                 </span>
-                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm border ${
-                  profile.status === 'active'
-                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                    : 'bg-red-500/15 border-red-500/30 text-red-400'
-                }`}>{profile.status}</span>
-                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm border ${
-                  profile.role === 'admin'
-                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                    : 'bg-neutral-800 border-neutral-700 text-neutral-400'
-                }`}>{profile.role === 'admin' ? 'Admin / HR' : 'Employee'}</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded border bg-slate-50 border-slate-200 text-slate-700">
+                  {profile.role === 'admin' ? 'HR / Administrator' : 'Staff Member'}
+                </span>
               </div>
             </div>
           </div>
+
           {canEdit && (
-            <div className="flex items-center gap-2">
-              {savingMsg && <span className="text-[11px] text-emerald-400 font-bold">{savingMsg}</span>}
+            <div className="flex items-center gap-2 self-start">
+              {savingMsg && <span className="text-[12px] text-emerald-700 font-semibold">{savingMsg}</span>}
               {editing ? (
                 <>
-                  <button onClick={() => setEditing(false)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider rounded-sm border border-white/15 text-neutral-400 hover:text-white cursor-pointer">
-                    <X size={12} /> Cancel
+                  <button
+                    type="button"
+                    onClick={() => setEditing(false)}
+                    className="btn-secondary py-2 text-[12px]"
+                  >
+                    <X size={13} /> Cancel
                   </button>
-                  <button onClick={save} disabled={saving}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider rounded-sm bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer disabled:opacity-60">
-                    {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
-                    Save
+                  <button
+                    type="button"
+                    onClick={save}
+                    disabled={saving}
+                    className="btn-crimson py-2 text-[12px]"
+                  >
+                    {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+                    Save Changes
                   </button>
                 </>
               ) : (
-                <button onClick={() => setEditing(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider rounded-sm border border-white/15 text-neutral-400 hover:text-white hover:border-white/30 cursor-pointer">
-                  <Edit2 size={12} /> Edit
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="btn-secondary py-2 text-[12px]"
+                >
+                  <Edit2 size={13} /> Edit Profile
                 </button>
               )}
             </div>
           )}
         </div>
 
-        {/* Contact Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Field label="Email" value={profile.email} />
-          <Field label="Phone" value={profile.phone ?? ''} editable={editing} onChange={v => set('phone', v)} />
-          <Field label="Location" value={profile.location ?? ''} editable={editing && isAdmin} onChange={v => set('location', v)} />
-          <Field label="Joined" value={profile.date_of_joining ?? ''} editable={editing && isAdmin} onChange={v => set('date_of_joining', v)} />
+        {/* Contact Overview */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-[#F1F5F9]">
+          <Field label="Work Email" value={profile.email} />
+          <Field
+            label="Phone"
+            value={profile.phone ?? ''}
+            editable={editing}
+            onChange={v => set('phone', v)}
+          />
+          <Field
+            label="Location"
+            value={profile.location ?? ''}
+            editable={editing && isAdmin}
+            onChange={v => set('location', v)}
+          />
+          <Field
+            label="Date of Joining"
+            value={profile.date_of_joining ?? ''}
+            editable={editing && isAdmin}
+            onChange={v => set('date_of_joining', v)}
+          />
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 mb-4 border-b border-white/8">
+      <div className="flex items-center gap-2 mb-6 border-b border-[#D6E4EF]">
         {tabs.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id as any)}
-            className={`px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider border-b-2 -mb-px cursor-pointer ${
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id as any)}
+            className={`relative px-5 py-3 text-[13px] font-semibold tracking-wide transition-colors cursor-pointer ${
               tab === t.id
-                ? 'border-indigo-500 text-indigo-400'
-                : 'border-transparent text-neutral-500 hover:text-white'
-            }`}>
+                ? 'text-[#C92A2A]'
+                : 'text-[#68717C] hover:text-[#1B1B24]'
+            }`}
+          >
             {t.label}
+            {tab === t.id && (
+              <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#C92A2A] rounded-full" />
+            )}
           </button>
         ))}
       </div>
 
       {/* Tab: Resume / Info */}
       {tab === 'info' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-[#121215] border border-white/10 rounded-lg p-5">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-neutral-500 mb-4">About</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="atelier-card p-6">
+            <span className="eyebrow mb-2">Narrative</span>
+            <h3 className="editorial-title text-xl text-[#1B1B24] mb-4">About & Bio</h3>
             {editing ? (
-              <textarea value={profile.about ?? ''} onChange={e => set('about', e.target.value)} rows={4}
-                placeholder="Write about yourself…"
-                className="w-full text-[13px] text-white bg-[#09090b] border border-neutral-800 focus:border-indigo-500/60 rounded-sm px-3 py-2 resize-none" />
+              <textarea
+                value={profile.about ?? ''}
+                onChange={e => set('about', e.target.value)}
+                rows={5}
+                placeholder="Write a brief professional overview…"
+                className="input-atelier resize-none"
+              />
             ) : (
-              <p className="text-[13px] text-neutral-400 leading-relaxed">{profile.about || 'No description yet.'}</p>
+              <p className="text-[14px] text-[#68717C] leading-relaxed font-light">
+                {profile.about || 'No narrative provided for this colleague.'}
+              </p>
             )}
           </div>
-          <div className="bg-[#121215] border border-white/10 rounded-lg p-5">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-neutral-500 mb-4">Job Details</h3>
-            <div className="flex flex-col gap-3">
-              <Field label="Department" value={profile.department ?? ''} editable={editing && isAdmin} onChange={v => set('department', v)} />
-              <Field label="Designation" value={profile.designation ?? ''} editable={editing && isAdmin} onChange={v => set('designation', v)} />
-              <Field label="Address" value={profile.address ?? ''} editable={editing} onChange={v => set('address', v)} />
+
+          <div className="atelier-card p-6">
+            <span className="eyebrow mb-2">Assignment</span>
+            <h3 className="editorial-title text-xl text-[#1B1B24] mb-4">Organizational Placement</h3>
+            <div className="flex flex-col gap-4">
+              <Field
+                label="Department"
+                value={profile.department ?? ''}
+                editable={editing && isAdmin}
+                onChange={v => set('department', v)}
+              />
+              <Field
+                label="Designation"
+                value={profile.designation ?? ''}
+                editable={editing && isAdmin}
+                onChange={v => set('designation', v)}
+              />
+              <Field
+                label="Postal Address"
+                value={profile.address ?? ''}
+                editable={editing}
+                onChange={v => set('address', v)}
+              />
             </div>
           </div>
         </div>
@@ -190,25 +276,38 @@ export function ProfileClient({ profile: initial, salary, currentUser }: Props) 
 
       {/* Tab: Private Info */}
       {tab === 'private' && (
-        <div className="bg-[#121215] border border-white/10 rounded-lg p-5">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
-            <Field label="Full Name" value={profile.full_name} editable={editing && isAdmin} onChange={v => set('full_name', v)} />
+        <div className="atelier-card p-6">
+          <span className="eyebrow mb-2">Confidential Record</span>
+          <h3 className="editorial-title text-xl text-[#1B1B24] mb-6">Private Identification Details</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            <Field
+              label="Full Name"
+              value={profile.full_name}
+              editable={editing && isAdmin}
+              onChange={v => set('full_name', v)}
+            />
             <Field label="Employee ID" value={profile.employee_id} />
-            <Field label="Email" value={profile.email} />
-            <Field label="Role" value={profile.role} />
-            <Field label="Status" value={profile.status} />
-            <Field label="Date of Joining" value={profile.date_of_joining ?? ''} editable={editing && isAdmin} onChange={v => set('date_of_joining', v)} />
+            <Field label="System Email" value={profile.email} />
+            <Field label="Security Role" value={profile.role} />
+            <Field label="Account Status" value={profile.status} />
+            <Field
+              label="Joined Date"
+              value={profile.date_of_joining ?? ''}
+              editable={editing && isAdmin}
+              onChange={v => set('date_of_joining', v)}
+            />
           </div>
         </div>
       )}
 
       {/* Tab: Salary */}
       {tab === 'salary' && salaryData && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Salary inputs */}
-          <div className="bg-[#121215] border border-white/10 rounded-lg p-5">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-neutral-500 mb-4">Configuration</h3>
-            <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Salary Settings */}
+          <div className="atelier-card p-6">
+            <span className="eyebrow mb-2">Parameters</span>
+            <h3 className="editorial-title text-xl text-[#1B1B24] mb-4">Wage Structure Config</h3>
+            <div className="flex flex-col gap-3.5">
               {[
                 { label: 'Monthly Wage (₹)', key: 'monthly_wage' as keyof Salary },
                 { label: 'Basic Salary (%)', key: 'basic_salary_pct' as keyof Salary },
@@ -219,13 +318,19 @@ export function ProfileClient({ profile: initial, salary, currentUser }: Props) 
                 { label: 'Professional Tax (₹)', key: 'professional_tax' as keyof Salary },
               ].map(({ label, key }) => (
                 <div key={key} className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">{label}</label>
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-[#68717C]">{label}</label>
                   {editing && isAdmin ? (
-                    <input type="number" value={salaryData[key] as number} onChange={e => setSal(key, parseFloat(e.target.value) || 0)}
-                      className="text-[13px] font-medium text-white bg-[#09090b] border border-neutral-800 focus:border-indigo-500/60 rounded-sm px-3 py-2" />
+                    <input
+                      type="number"
+                      value={salaryData[key] as number}
+                      onChange={e => setSal(key, parseFloat(e.target.value) || 0)}
+                      className="input-atelier text-[13px]"
+                    />
                   ) : (
-                    <p className="text-[13px] font-bold text-white">
-                      {key.includes('pct') ? `${salaryData[key]}%` : `₹${Number(salaryData[key]).toLocaleString('en-IN')}`}
+                    <p className="text-[14px] font-semibold text-[#1B1B24]">
+                      {key.includes('pct')
+                        ? `${salaryData[key]}%`
+                        : `₹${Number(salaryData[key]).toLocaleString('en-IN')}`}
                     </p>
                   )}
                 </div>
@@ -233,39 +338,56 @@ export function ProfileClient({ profile: initial, salary, currentUser }: Props) 
             </div>
           </div>
 
-          {/* Salary breakdown */}
-          <div className="bg-[#121215] border border-white/10 rounded-lg p-5">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-neutral-500 mb-4">Monthly Breakdown</h3>
-            <div className="flex flex-col gap-2">
-              {[
-                { label: 'Basic Salary', value: basic, color: 'text-white' },
-                { label: 'HRA', value: hra, color: 'text-white' },
-                { label: 'Standard Allowance', value: stdAllowance, color: 'text-white' },
-                { label: 'Performance Bonus', value: perfBonus, color: 'text-white' },
-                { label: 'LTA', value: lta, color: 'text-white' },
-              ].map(row => (
-                <div key={row.label} className="flex justify-between py-1.5 border-b border-white/5">
-                  <span className="text-[12px] text-neutral-400">{row.label}</span>
-                  <span className={`text-[12px] font-bold font-mono ${row.color}`}>₹{row.value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+          {/* Salary Computation Breakdown */}
+          <div className="atelier-card p-6 flex flex-col justify-between">
+            <div>
+              <span className="eyebrow mb-2">Computation</span>
+              <h3 className="editorial-title text-xl text-[#1B1B24] mb-4">Monthly Breakdown</h3>
+              <div className="flex flex-col gap-2.5">
+                {[
+                  { label: 'Basic Salary', value: basic },
+                  { label: 'HRA', value: hra },
+                  { label: 'Standard Allowance', value: stdAllowance },
+                  { label: 'Performance Bonus', value: perfBonus },
+                  { label: 'LTA', value: lta },
+                ].map(row => (
+                  <div key={row.label} className="flex justify-between py-1.5 border-b border-[#F1F5F9] text-[13px]">
+                    <span className="text-[#68717C]">{row.label}</span>
+                    <span className="font-semibold text-[#1B1B24]">
+                      ₹{row.value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                    </span>
+                  </div>
+                ))}
+
+                <div className="flex justify-between py-2 border-b border-[#D6E4EF] text-[13px] bg-[#F8FAFC] px-2 rounded">
+                  <span className="font-bold text-emerald-800">Gross Monthly</span>
+                  <span className="font-bold text-emerald-800">
+                    ₹{gross.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  </span>
                 </div>
-              ))}
-              <div className="flex justify-between py-1.5 border-b border-white/5">
-                <span className="text-[12px] font-bold text-emerald-400">Gross Pay</span>
-                <span className="text-[12px] font-bold font-mono text-emerald-400">₹{gross.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+
+                {[
+                  { label: 'Employee PF', value: salaryData.employee_pf },
+                  { label: 'Professional Tax', value: salaryData.professional_tax },
+                ].map(row => (
+                  <div key={row.label} className="flex justify-between py-1.5 border-b border-[#F1F5F9] text-[13px]">
+                    <span className="text-rose-700">- {row.label}</span>
+                    <span className="font-semibold text-rose-700">
+                      ₹{Number(row.value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                    </span>
+                  </div>
+                ))}
               </div>
-              {[
-                { label: 'Employee PF', value: salaryData.employee_pf },
-                { label: 'Professional Tax', value: salaryData.professional_tax },
-              ].map(row => (
-                <div key={row.label} className="flex justify-between py-1.5 border-b border-white/5">
-                  <span className="text-[12px] text-red-400">- {row.label}</span>
-                  <span className="text-[12px] font-bold font-mono text-red-400">₹{Number(row.value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                </div>
-              ))}
-              <div className="flex justify-between py-2 mt-1">
-                <span className="text-[13px] font-extrabold text-white">Net Pay</span>
-                <span className="text-[15px] font-extrabold font-mono text-indigo-400">₹{netPay.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-[#D6E4EF] bg-[#E0F2FE]/40 p-4 rounded-lg flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#68717C]">Estimated Net Pay</span>
+                <p className="text-[12px] text-[#68717C] font-light">Disbursed monthly</p>
               </div>
+              <span className="editorial-title text-2xl sm:text-3xl text-[#C92A2A] font-bold">
+                ₹{netPay.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </span>
             </div>
           </div>
         </div>

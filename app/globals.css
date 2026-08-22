@@ -1,106 +1,220 @@
 @import "tailwindcss";
 
-@variant dark (&:where(.dark, .dark *));
-
-@font-face {
-  font-family: 'Satoshi';
-  src: url(//cdn.fontshare.com/wf/D7WD5OXZFWQ5T76HSPWAC7MNKAJXE2YG/LUGNSPO5YC34ABNB2O6K7AFDSOJZT56V/WNDVG7O66ENLOD43GS7FBUCC4KMT5OM2.woff2) format('woff2'),
-       url(//cdn.fontshare.com/wf/D7WD5OXZFWQ5T76HSPWAC7MNKAJXE2YG/LUGNSPO5YC34ABNB2O6K7AFDSOJZT56V/WNDVG7O66ENLOD43GS7FBUCC4KMT5OM2.woff) format('woff'),
-       url(//cdn.fontshare.com/wf/D7WD5OXZFWQ5T76HSPWAC7MNKAJXE2YG/LUGNSPO5YC34ABNB2O6K7AFDSOJZT56V/WNDVG7O66ENLOD43GS7FBUCC4KMT5OM2.ttf) format('truetype');
-  font-weight: 300 900;
-  font-display: swap;
-  font-style: normal;
-}
-
 :root {
-  --background: #09090b;
-  --surface: #121215;
-  --elevated: #18181b;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --foreground: #f4f4f5;
-  --text-muted: #a1a1aa;
-  --text-dim: #71717a;
-  --accent: #6366f1;
-  --accent-hover: #4f46e5;
-  --accent-subtle: rgba(99, 102, 241, 0.12);
-  --accent-border: rgba(99, 102, 241, 0.35);
-  --success: #10b981;
-  --success-subtle: rgba(16, 185, 129, 0.12);
-  --warning: #d97706;
-  --warning-subtle: rgba(217, 119, 6, 0.12);
-  --danger: #ef4444;
-  --danger-subtle: rgba(239, 68, 68, 0.12);
+  /* Surface & Base */
+  --bg-pure-white: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --surface-diagonal: #E0F2FE;
+  --surface-card: #FFFFFF;
+  --hover-ice: #CDE8FC;
+  --border-delicate: #D6E4EF;
+  --border-subtle: #E2E8F0;
+
+  /* Text & Ink */
+  --text-ink: #1B1B24;
+  --text-muted: #68717C;
+  --text-dim: #94A3B8;
+
+  /* Accents */
+  --accent-crimson: #C92A2A;
+  --accent-crimson-hover: #A61E1E;
+  --accent-violet: #9B72CB;
+  --crimson-tint: rgba(201, 42, 42, 0.08);
+  --violet-tint: rgba(155, 114, 203, 0.10);
+
+  /* Animation */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.4, 0.14, 0.3, 1);
 }
 
 html, body {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
   padding: 0;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #F8FAFC;
+  color: #1B1B24;
+  font-family: var(--font-ui), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Unified transitions — like DSAVault */
-*, *::before, *::after {
-  transition-property: background-color, border-color, color, fill, stroke, box-shadow, opacity, transform;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+/* Editorial Serif Typography */
+.font-editorial {
+  font-family: var(--font-editorial), 'Cormorant Garamond', Georgia, serif;
 }
 
-/* No transitions during page load */
-.no-transitions * {
-  transition: none !important;
+.editorial-title {
+  font-family: var(--font-editorial), 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
 }
 
-/* Custom thin scrollbars */
-.scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
-.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
-.scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
-.scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+.editorial-italic {
+  font-family: var(--font-editorial), 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+}
 
-/* Hover underline utility */
-.hover-underline { position: relative; display: inline-block; padding-bottom: 1px; }
-.hover-underline::after {
+.big-quote {
+  font-family: var(--font-editorial), 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+
+/* Eyebrow Header */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent-crimson);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eyebrow::before {
   content: '';
-  position: absolute;
+  width: 28px;
+  height: 1.5px;
+  background: var(--accent-crimson);
+}
+
+/* Scandinavian Minimalist Atelier Card */
+.atelier-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-delicate);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(27, 27, 36, 0.03);
+  transition: all 0.35s var(--ease-out-expo);
+}
+
+.atelier-card:hover {
+  border-color: #B8D5E5;
+  box-shadow: 0 10px 25px rgba(27, 27, 36, 0.05);
+}
+
+/* Diagonal Ice Blue Accent Banner */
+.band-slice {
+  background: linear-gradient(135deg, #E0F2FE 0%, #F0F7FD 100%);
+  border: 1px solid var(--border-delicate);
+  border-radius: 8px;
+}
+
+/* Signature Crimson Button */
+.btn-crimson {
+  background-color: var(--accent-crimson);
+  color: #FFFFFF;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 9px 20px;
+  border-radius: 4px;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s var(--ease-out-expo);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(201, 42, 42, 0.2);
+}
+
+.btn-crimson:hover {
+  background-color: var(--accent-crimson-hover);
+  box-shadow: 0 6px 16px rgba(201, 42, 42, 0.3);
+  transform: translateY(-1px);
+}
+
+.btn-crimson:active {
+  transform: translateY(0);
+}
+
+/* Secondary Atelier Button */
+.btn-secondary {
+  background-color: #FFFFFF;
+  color: var(--text-ink);
+  font-family: var(--font-ui), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 8px 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border-delicate);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.3s var(--ease-out-expo);
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background-color: var(--hover-ice);
+  border-color: #B8D5E5;
+  color: var(--accent-crimson);
+}
+
+/* Input Fields */
+.input-atelier {
   width: 100%;
-  height: 1px;
-  bottom: 0;
-  left: 0;
-  background-color: currentColor;
-  transform: scaleX(0);
-  transform-origin: bottom right;
-  transition: transform 0.35s cubic-bezier(0.86, 0, 0.07, 1);
-}
-.hover-underline:hover::after {
-  transform: scaleX(1);
-  transform-origin: bottom left;
+  background: #FFFFFF;
+  border: 1px solid var(--border-delicate);
+  border-radius: 4px;
+  padding: 9px 14px;
+  font-size: 13.5px;
+  color: var(--text-ink);
+  font-family: var(--font-ui), sans-serif;
+  transition: all 0.25s var(--ease-out-expo);
 }
 
-/* Pulse animations */
-@keyframes pulse-green {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
-  50%       { opacity: 0.8; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
-}
-@keyframes pulse-red {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.4; }
-}
-.pulse-green { animation: pulse-green 2s ease-in-out infinite; }
-.pulse-red   { animation: pulse-red 1.5s ease-in-out infinite; }
-
-/* Progress bar fill */
-.progress-fill {
-  transition: width 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-/* Input reset */
-input:focus, textarea:focus, select:focus {
+.input-atelier:focus {
   outline: none;
+  border-color: var(--accent-crimson);
+  box-shadow: 0 0 0 3px var(--crimson-tint);
+}
+
+.input-atelier::placeholder {
+  color: var(--text-dim);
+}
+
+/* Custom Scrollbar */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Pulse indicator */
+@keyframes pulse-emerald {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  50%       { opacity: 0.8; box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+}
+
+.pulse-green {
+  animation: pulse-emerald 2s ease-in-out infinite;
+}
+
+.progress-fill {
+  transition: width 0.6s var(--ease-out-expo);
 }

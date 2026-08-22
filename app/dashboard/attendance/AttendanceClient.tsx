@@ -2,17 +2,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Attendance, Profile } from '@/lib/types';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Calendar, Clock, CheckCircle2 } from 'lucide-react';
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
-    present:  'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-    absent:   'bg-red-500/15 text-red-400 border-red-500/30',
-    'half-day': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-    leave:    'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
+    present:   'bg-emerald-50 text-emerald-700 border-emerald-200',
+    absent:    'bg-rose-50 text-rose-700 border-rose-200',
+    'half-day':'bg-amber-50 text-amber-700 border-amber-200',
+    leave:     'bg-purple-50 text-purple-700 border-purple-200',
   };
   return (
-    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm border ${map[status] ?? 'bg-neutral-800 text-neutral-400 border-neutral-700'}`}>
+    <span className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded border ${map[status] ?? 'bg-slate-50 text-slate-600 border-slate-200'}`}>
       {status}
     </span>
   );
@@ -23,7 +23,7 @@ interface AttendanceClientProps {
   allProfiles?: Profile[];
 }
 
-export function AttendanceClient({ currentUser, allProfiles }: AttendanceClientProps) {
+export function AttendanceClient({ currentUser }: AttendanceClientProps) {
   const supabase = createClient();
   const isAdmin = currentUser.role === 'admin';
   const today = new Date().toISOString().split('T')[0];
@@ -42,29 +42,43 @@ export function AttendanceClient({ currentUser, allProfiles }: AttendanceClientP
     const startDate = `${monthStr}-01`;
     const endDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0).toISOString().split('T')[0];
 
-    let query = supabase.from('attendance').select('*, profiles(id, full_name, employee_id, avatar_url, department)')
-      .gte('date', startDate).lte('date', endDate).order('date', { ascending: false });
+    let query = supabase
+      .from('attendance')
+      .select('*, profiles(id, full_name, employee_id, avatar_url, department)')
+      .gte('date', startDate)
+      .lte('date', endDate)
+      .order('date', { ascending: false });
 
     if (!isAdmin) query = query.eq('employee_id', currentUser.id);
 
     const { data } = await query;
-    setRecords(data as any ?? []);
+    setRecords((data as any) ?? []);
 
-    // Today's record for check-in widget
-    const { data: todayData } = await supabase.from('attendance').select('*')
-      .eq('employee_id', currentUser.id).eq('date', today).maybeSingle();
+    // Today's record for clock-in widget
+    const { data: todayData } = await supabase
+      .from('attendance')
+      .select('*')
+      .eq('employee_id', currentUser.id)
+      .eq('date', today)
+      .maybeSingle();
+
     setTodayRecord(todayData as any);
     setLoading(false);
   }, [monthStr, isAdmin, currentUser.id, today]);
 
-  useEffect(() => { fetchRecords(); }, [fetchRecords]);
+  useEffect(() => {
+    fetchRecords();
+  }, [fetchRecords]);
 
   async function handleCheckIn() {
     setCheckLoading(true);
     const now = new Date().toISOString();
     if (!todayRecord) {
       const { data } = await supabase.from('attendance').insert({
-        employee_id: currentUser.id, date: today, check_in: now, status: 'present',
+        employee_id: currentUser.id,
+        date: today,
+        check_in: now,
+        status: 'present',
       }).select().single();
       setTodayRecord(data as any);
     } else if (todayRecord.check_in && !todayRecord.check_out) {
@@ -72,7 +86,8 @@ export function AttendanceClient({ currentUser, allProfiles }: AttendanceClientP
       const checkOut = new Date(now);
       const workHours = (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60);
       const { data } = await supabase.from('attendance').update({
-        check_out: now, work_hours: parseFloat(workHours.toFixed(2)),
+        check_out: now,
+        work_hours: parseFloat(workHours.toFixed(2)),
         extra_hours: Math.max(0, parseFloat((workHours - 8).toFixed(2))),
       }).eq('id', todayRecord.id).select().single();
       setTodayRecord(data as any);
@@ -89,133 +104,178 @@ export function AttendanceClient({ currentUser, allProfiles }: AttendanceClientP
   const isCheckedOut = todayRecord?.check_in && todayRecord?.check_out;
 
   const filteredRecords = isAdmin && searchQuery
-    ? records.filter(r => (r.profiles as any)?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (r.profiles as any)?.employee_id?.toLowerCase().includes(searchQuery.toLowerCase()))
+    ? records.filter(r =>
+        (r.profiles as any)?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (r.profiles as any)?.employee_id?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
     : records;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-6 sm:p-8 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-500 font-bold mb-1">
-            {isAdmin ? 'Admin View' : 'My Attendance'}
+          <span className="eyebrow mb-2">
+            {isAdmin ? 'Tenant Ledger' : 'Personal Timesheet'}
+          </span>
+          <h1 className="editorial-title text-3xl sm:text-4xl text-[#1B1B24] mt-1">
+            Work Hours & <span className="editorial-italic text-[#C92A2A]">Attendance</span>
+          </h1>
+          <p className="text-[14px] text-[#68717C] mt-1 font-light">
+            Live time records, daily attendance tracking, and monthly ledger.
           </p>
-          <h2 className="text-xl font-extrabold text-white">Attendance</h2>
         </div>
 
-        {/* Check-in/out widget (employee only) */}
+        {/* Check-in widget (for employees) */}
         {!isAdmin && (
-          <div className={`flex items-center gap-4 px-5 py-3 rounded-lg border ${
-            isCheckedIn ? 'bg-emerald-500/8 border-emerald-500/25' :
-            isCheckedOut ? 'bg-indigo-500/8 border-indigo-500/25' : 'bg-[#121215] border-white/10'
-          }`}>
-            <div>
-              <p className="text-[12px] font-bold text-white">
-                {isCheckedIn ? `In: ${new Date(todayRecord!.check_in!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` :
-                 isCheckedOut ? `Done · ${todayRecord?.work_hours?.toFixed(1)}h` : 'Not checked in'}
-              </p>
-              <p className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">Today</p>
+          <div className="atelier-card p-4 flex items-center gap-4 shrink-0 bg-white border-[#D6E4EF]">
+            <div className="flex items-center gap-3">
+              <div className={`w-3 h-3 rounded-full ${isCheckedIn ? 'bg-emerald-500 pulse-green' : isCheckedOut ? 'bg-indigo-500' : 'bg-slate-300'}`} />
+              <div>
+                <p className="text-[13px] font-bold text-[#1B1B24]">
+                  {isCheckedIn
+                    ? `Clocked in · ${new Date(todayRecord!.check_in!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : isCheckedOut
+                    ? `Completed · ${todayRecord?.work_hours?.toFixed(1)}h`
+                    : 'Not logged today'}
+                </p>
+                <p className="text-[10px] text-[#68717C] uppercase tracking-wider font-semibold">Today&apos;s Status</p>
+              </div>
             </div>
-            <button onClick={handleCheckIn} disabled={checkLoading || !!isCheckedOut}
-              className="px-4 py-2 text-[11px] font-extrabold uppercase tracking-wider rounded-sm bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer">
-              {checkLoading && <Loader2 size={12} className="animate-spin" />}
-              {isCheckedIn ? 'Check Out →' : isCheckedOut ? 'Completed ✓' : 'Check In →'}
+            <button
+              onClick={handleCheckIn}
+              disabled={checkLoading || !!isCheckedOut}
+              className="btn-crimson py-2 text-[12px]"
+            >
+              {checkLoading && <Loader2 size={13} className="animate-spin" />}
+              {isCheckedIn ? 'Clock Out' : isCheckedOut ? 'Completed ✓' : 'Clock In'}
             </button>
           </div>
         )}
       </div>
 
-      {/* Stats (employee) */}
+      {/* Member Monthly Metrics */}
       {!isAdmin && (
-        <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           {[
-            { label: 'Days Present', value: presentDays, color: 'text-emerald-400' },
-            { label: 'Leave Days', value: leaveDays, color: 'text-indigo-400' },
-            { label: 'Month Total', value: records.filter(r => r.employee_id === currentUser.id).length, color: 'text-white' },
+            { num: 'i.', label: 'Days Present', value: presentDays, unit: 'days', color: 'text-emerald-700' },
+            { num: 'ii.', label: 'Leave Days', value: leaveDays, unit: 'days', color: 'text-[#9B72CB]' },
+            { num: 'iii.', label: 'Entries Logged', value: records.filter(r => r.employee_id === currentUser.id).length, unit: 'records', color: 'text-[#1B1B24]' },
           ].map(s => (
-            <div key={s.label} className="bg-[#121215] border border-white/10 rounded-lg p-4 text-center">
-              <p className={`text-2xl font-extrabold font-mono ${s.color}`}>{s.value}</p>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mt-1">{s.label}</p>
+            <div key={s.label} className="atelier-card p-5">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#68717C]">{s.label}</span>
+                <span className="font-editorial italic text-[#9B72CB]">{s.num}</span>
+              </div>
+              <p className={`text-3xl font-bold ${s.color}`}>
+                {s.value} <span className="text-xs font-normal text-[#68717C]">{s.unit}</span>
+              </p>
             </div>
           ))}
         </div>
       )}
 
-      {/* Table */}
-      <div className="bg-[#121215] border border-white/10 rounded-lg overflow-hidden">
-        {/* Table toolbar */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/8">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setViewDate(d => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
-              className="p-1.5 rounded-sm hover:bg-white/8 text-neutral-400 hover:text-white cursor-pointer">
-              <ChevronLeft size={14} />
+      {/* Attendance Ledger Table */}
+      <div className="atelier-card overflow-hidden">
+        {/* Table Toolbar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 border-b border-[#D6E4EF] bg-[#F8FAFC]">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setViewDate(d => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+              className="p-1.5 rounded hover:bg-[#E0F2FE] text-[#68717C] hover:text-[#1B1B24] transition-colors cursor-pointer border border-[#D6E4EF]"
+              aria-label="Previous Month"
+            >
+              <ChevronLeft size={16} />
             </button>
-            <span className="text-[12px] font-bold text-white">{monthName}</span>
-            <button onClick={() => setViewDate(d => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
-              className="p-1.5 rounded-sm hover:bg-white/8 text-neutral-400 hover:text-white cursor-pointer">
-              <ChevronRight size={14} />
+            <span className="text-[13px] font-bold text-[#1B1B24] min-w-[140px] text-center">
+              {monthName}
+            </span>
+            <button
+              onClick={() => setViewDate(d => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+              className="p-1.5 rounded hover:bg-[#E0F2FE] text-[#68717C] hover:text-[#1B1B24] transition-colors cursor-pointer border border-[#D6E4EF]"
+              aria-label="Next Month"
+            >
+              <ChevronRight size={16} />
             </button>
           </div>
+
           {isAdmin && (
-            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search employee…"
-              className="text-[12px] px-3 py-1.5 rounded-sm bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-600 focus:border-indigo-500/60 w-52" />
+            <input
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Filter by employee name or ID…"
+              className="input-atelier max-w-xs text-[12px]"
+            />
           )}
         </div>
 
+        {/* Table Content */}
         <div className="overflow-x-auto scrollbar-thin">
-          <table className="w-full text-[12px]">
+          <table className="w-full text-[13px]">
             <thead>
-              <tr className="border-b border-white/8">
-                <th className="px-5 py-3 text-left text-[10px] font-extrabold uppercase tracking-[0.15em] text-neutral-500">Date</th>
-                {isAdmin && <th className="px-5 py-3 text-left text-[10px] font-extrabold uppercase tracking-[0.15em] text-neutral-500">Employee</th>}
-                <th className="px-5 py-3 text-left text-[10px] font-extrabold uppercase tracking-[0.15em] text-neutral-500">Check In</th>
-                <th className="px-5 py-3 text-left text-[10px] font-extrabold uppercase tracking-[0.15em] text-neutral-500">Check Out</th>
-                <th className="px-5 py-3 text-left text-[10px] font-extrabold uppercase tracking-[0.15em] text-neutral-500">Work Hours</th>
-                <th className="px-5 py-3 text-left text-[10px] font-extrabold uppercase tracking-[0.15em] text-neutral-500">Extra Hours</th>
-                <th className="px-5 py-3 text-left text-[10px] font-extrabold uppercase tracking-[0.15em] text-neutral-500">Status</th>
+              <tr className="border-b border-[#D6E4EF] bg-white">
+                <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#68717C]">Date</th>
+                {isAdmin && <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#68717C]">Employee</th>}
+                <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#68717C]">Clock In</th>
+                <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#68717C]">Clock Out</th>
+                <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#68717C]">Work Hours</th>
+                <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#68717C]">Overtime</th>
+                <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#68717C]">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-[#F1F5F9] bg-white">
               {loading ? (
-                <tr><td colSpan={isAdmin ? 7 : 6} className="px-5 py-12 text-center">
-                  <div className="flex items-center justify-center gap-2 text-neutral-500">
-                    <Loader2 size={14} className="animate-spin" />
-                    <span className="text-[12px] font-bold">Loading…</span>
-                  </div>
-                </td></tr>
-              ) : filteredRecords.length === 0 ? (
-                <tr><td colSpan={isAdmin ? 7 : 6} className="px-5 py-12 text-center text-[12px] text-neutral-600">No records for this month</td></tr>
-              ) : filteredRecords.map(record => (
-                <tr key={record.id} className="hover:bg-white/3">
-                  <td className="px-5 py-3 font-mono text-neutral-300">{record.date}</td>
-                  {isAdmin && (
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center shrink-0">
-                          <span className="text-[9px] font-extrabold text-indigo-300">
-                            {(record.profiles as any)?.full_name?.charAt(0) ?? '?'}
-                          </span>
-                        </div>
-                        <div>
-                          <p className="font-bold text-white">{(record.profiles as any)?.full_name ?? '—'}</p>
-                          <p className="text-[10px] text-neutral-500">{(record.profiles as any)?.employee_id}</p>
-                        </div>
-                      </div>
-                    </td>
-                  )}
-                  <td className="px-5 py-3 font-mono text-neutral-300">
-                    {record.check_in ? new Date(record.check_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                <tr>
+                  <td colSpan={isAdmin ? 7 : 6} className="px-6 py-12 text-center">
+                    <div className="flex items-center justify-center gap-2 text-[#68717C]">
+                      <Loader2 size={16} className="animate-spin text-[#C92A2A]" />
+                      <span className="text-[13px] font-medium">Fetching attendance logs…</span>
+                    </div>
                   </td>
-                  <td className="px-5 py-3 font-mono text-neutral-300">
-                    {record.check_out ? new Date(record.check_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
-                  </td>
-                  <td className="px-5 py-3 font-bold text-white font-mono">{record.work_hours ? `${record.work_hours}h` : '—'}</td>
-                  <td className="px-5 py-3 font-mono text-neutral-400">{record.extra_hours ? `+${record.extra_hours}h` : '—'}</td>
-                  <td className="px-5 py-3"><StatusBadge status={record.status} /></td>
                 </tr>
-              ))}
+              ) : filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={isAdmin ? 7 : 6} className="px-6 py-12 text-center text-[13px] text-[#68717C]">
+                    No attendance records found for {monthName}.
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map(record => (
+                  <tr key={record.id} className="hover:bg-[#F8FAFC] transition-colors">
+                    <td className="px-6 py-3.5 font-medium text-[#1B1B24]">{record.date}</td>
+                    {isAdmin && (
+                      <td className="px-6 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-full bg-[#E0F2FE] border border-[#B8D5E5] flex items-center justify-center shrink-0">
+                            <span className="text-[10px] font-bold text-[#1B1B24]">
+                              {(record.profiles as any)?.full_name?.charAt(0) ?? '?'}
+                            </span>
+                          </div>
+                          <div>
+                            <p className="font-semibold text-[#1B1B24]">{(record.profiles as any)?.full_name ?? '—'}</p>
+                            <p className="text-[10px] text-[#68717C]">{(record.profiles as any)?.employee_id}</p>
+                          </div>
+                        </div>
+                      </td>
+                    )}
+                    <td className="px-6 py-3.5 text-[#68717C]">
+                      {record.check_in ? new Date(record.check_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                    </td>
+                    <td className="px-6 py-3.5 text-[#68717C]">
+                      {record.check_out ? new Date(record.check_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                    </td>
+                    <td className="px-6 py-3.5 font-semibold text-[#1B1B24]">
+                      {record.work_hours ? `${record.work_hours} hrs` : '—'}
+                    </td>
+                    <td className="px-6 py-3.5 text-[#68717C]">
+                      {record.extra_hours ? `+${record.extra_hours} hrs` : '—'}
+                    </td>
+                    <td className="px-6 py-3.5">
+                      <StatusBadge status={record.status} />
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

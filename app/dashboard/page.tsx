@@ -34,7 +34,7 @@ export default async function DashboardPage() {
   if (profile.role === 'admin') {
     // Admin: fetch aggregate data
     const [{ count: totalEmployees }, { data: todayAttendance }, { data: pendingLeaves }, { data: recentLeaves }] = await Promise.all([
-      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('status', 'active'),
+      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'employee').eq('status', 'active'),
       supabase.from('attendance').select('status').eq('date', today),
       supabase.from('leave_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('leave_requests').select('*, profiles(full_name, employee_id, avatar_url)').order('created_at', { ascending: false }).limit(5),

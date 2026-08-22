@@ -121,16 +121,28 @@ CREATE TRIGGER profiles_updated_at
 -- Auto-create profile on auth signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
+DECLARE
+  v_emp_id TEXT;
 BEGIN
+  v_emp_id := COALESCE(NULLIF(NEW.raw_user_meta_data->>'employee_id', ''), 'EMP-' || upper(substr(NEW.id::text, 1, 6)));
+  
+  -- If employee_id is taken by another profile, append random suffix
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE employee_id = v_emp_id AND id != NEW.id) THEN
+    v_emp_id := v_emp_id || '-' || floor(random()*1000)::text;
+  END IF;
+
   INSERT INTO public.profiles (id, email, full_name, employee_id, role)
   VALUES (
     NEW.id,
     NEW.email,
-    COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
-    COALESCE(NEW.raw_user_meta_data->>'employee_id', 'EMP-' || upper(substr(NEW.id::text, 1, 6))),
-    COALESCE(NEW.raw_user_meta_data->>'role', 'employee')
+    COALESCE(NULLIF(NEW.raw_user_meta_data->>'full_name', ''), split_part(NEW.email, '@', 1)),
+    v_emp_id,
+    COALESCE(NULLIF(NEW.raw_user_meta_data->>'role', ''), 'employee')
   )
-  ON CONFLICT (id) DO NOTHING;
+  ON CONFLICT (id) DO UPDATE SET
+    full_name = EXCLUDED.full_name,
+    role = EXCLUDED.role,
+    updated_at = now();
 
   INSERT INTO public.leave_balances (employee_id, leave_type, total_days)
   VALUES
@@ -143,6 +155,8 @@ BEGIN
   VALUES (NEW.id)
   ON CONFLICT (employee_id) DO NOTHING;
 
+  RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
